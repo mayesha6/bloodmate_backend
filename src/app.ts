@@ -4,6 +4,7 @@ import express, { Request, Response } from "express";
 import expressSession from "express-session";
 import passport from "passport";
 import type {} from "./app/interfaces";
+import { ensureConnections } from "./app/config/db";
 import { envVars } from "./app/config/env";
 import "./app/config/passport";
 import { redisClient } from "./app/config/redis.config";
@@ -54,11 +55,18 @@ app.use(passport.session());
 app.use(
   cors({
     origin: (origin, callback) => {
-      const allowed = [envVars.FRONTEND_URL, envVars.FRONTEND_LOCALHOST_URL];
-      const isLocalhost = origin
-        ? /^https?:\/\/localhost(:\d+)?$/.test(origin)
+      const allowed = [envVars.FRONTEND_URL, envVars.FRONTEND_LOCALHOST_URL]
+        .map((url) => url?.replace(/\/$/, ""))
+        .filter(Boolean);
+      const normalizedOrigin = origin?.replace(/\/$/, "");
+      const isLocalhost = normalizedOrigin
+        ? /^https?:\/\/localhost(:\d+)?$/.test(normalizedOrigin)
         : false;
-      if (!origin || allowed.includes(origin) || isLocalhost) {
+      if (
+        !normalizedOrigin ||
+        allowed.includes(normalizedOrigin) ||
+        isLocalhost
+      ) {
         callback(null, true);
       } else {
         callback(new Error("Not allowed by CORS"));
@@ -71,6 +79,16 @@ app.use(
 app.use(cookieParser());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Ensure MongoDB & Redis are connected on Vercel serverless cold starts
+app.use("/api/v1", async (_req: Request, _res: Response, next) => {
+  try {
+    await ensureConnections();
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
 
 // Uptime Kuma / Health check endpoint
 app.get("/api/v1/health", (_req: Request, res: Response) => {

@@ -50,9 +50,7 @@ interface EnvConfig {
 
 const loadEnvVariables = (): EnvConfig => {
   const requiredEnvVariables: string[] = [
-    "PORT",
     "DB_URL",
-    "NODE_ENV",
     "JWT_ACCESS_SECRET",
     "JWT_REFRESH_SECRET",
   ];
@@ -64,7 +62,7 @@ const loadEnvVariables = (): EnvConfig => {
   });
 
   return {
-    PORT: process.env.PORT as string,
+    PORT: process.env.PORT || "5000",
     DB_URL: process.env.DB_URL as string,
     NODE_ENV: (process.env.NODE_ENV as EnvConfig["NODE_ENV"]) || "development",
     BCRYPT_SALT_ROUND: process.env.BCRYPT_SALT_ROUND || "10",

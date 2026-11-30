@@ -1,7 +1,23 @@
 import ejs from "ejs";
+import fs from "fs";
 import nodemailer from "nodemailer";
 import path from "path";
 import { envVars } from "../config/env";
+
+const resolveTemplatePath = (templateName: string): string => {
+  const fileName = `${templateName}.ejs`;
+  const candidates = [
+    path.join(__dirname, "templates", fileName),
+    path.join(process.cwd(), "src", "app", "utils", "templates", fileName),
+    path.join(process.cwd(), "dist", "app", "utils", "templates", fileName),
+  ];
+
+  const found = candidates.find((p) => fs.existsSync(p));
+  if (!found) {
+    throw new Error(`Email template not found: ${fileName}`);
+  }
+  return found;
+};
 
 const isSmtpConfigured = Boolean(
   envVars.EMAIL_SENDER.SMTP_USER &&
@@ -45,7 +61,7 @@ export const sendEmail = async ({
   templateData = {},
 }: SendEmailOptions): Promise<SendEmailResult> => {
   try {
-    const templatePath = path.join(__dirname, `templates/${templateName}.ejs`);
+    const templatePath = resolveTemplatePath(templateName);
     const html = await ejs.renderFile(templatePath, templateData);
 
     if (!transporter) {

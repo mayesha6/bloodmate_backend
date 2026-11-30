@@ -1,19 +1,15 @@
 import { Server } from "http";
-import mongoose from "mongoose";
 import app from "./app";
+import { ensureConnections } from "./app/config/db";
 import { envVars } from "./app/config/env";
-import { connectRedis, redisClient } from "./app/config/redis.config";
-import { seedSuperAdmin } from "./app/utils/seedSuperAdmin";
+import { redisClient } from "./app/config/redis.config";
 
 let server: Server;
 
 const startServer = async () => {
   try {
-    await connectRedis();
-    await mongoose.connect(envVars.DB_URL);
+    await ensureConnections();
     console.log("Connected to MongoDB!");
-
-    await seedSuperAdmin();
 
     server = app.listen(Number(envVars.PORT), () => {
       console.log(`BloodMate API listening on port ${envVars.PORT}`);
