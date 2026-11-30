@@ -1,0 +1,1020 @@
+{
+  "info": {
+    "_postman_id": "a7f3c8d2-91b4-4e5a-8c3d-10b2e3f4a501",
+    "name": "BloodMate Backend API",
+    "description": "Complete Postman Collection for BloodMate (Every Drop Matters) — Auth (Local + Google OAuth + Redis OTP), User/Donor Discovery, Blood Requests, Notifications, Gemini AI Assist, Cloudinary Uploads, and Admin RBAC Dashboard.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1", "type": "string" },
+    { "key": "accessToken", "value": "", "type": "string" },
+    { "key": "refreshToken", "value": "", "type": "string" },
+    { "key": "resetToken", "value": "", "type": "string" },
+    { "key": "userId", "value": "", "type": "string" },
+    { "key": "donorId", "value": "", "type": "string" },
+    { "key": "requestId", "value": "", "type": "string" },
+    { "key": "notificationId", "value": "", "type": "string" },
+    { "key": "aiLogId", "value": "", "type": "string" },
+    { "key": "noteId", "value": "", "type": "string" },
+    { "key": "demoEmail", "value": "rafi.hasan@demo.bloodmate", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "00. System & Health",
+      "item": [
+        {
+          "name": "Health Check (API & Redis Status)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "01. Auth",
+      "item": [
+        {
+          "name": "Login (Credentials)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json?.data?.accessToken) pm.collectionVariables.set('accessToken', json.data.accessToken);",
+                  "if (json?.data?.refreshToken) pm.collectionVariables.set('refreshToken', json.data.refreshToken);",
+                  "if (json?.data?.user?._id) pm.collectionVariables.set('userId', json.data.user._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"Demo1234!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Login (Admin Seeded Account)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json?.data?.accessToken) pm.collectionVariables.set('accessToken', json.data.accessToken);",
+                  "if (json?.data?.refreshToken) pm.collectionVariables.set('refreshToken', json.data.refreshToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"moderator@bloodmate.local\",\n  \"password\": \"Demo1234!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Google OAuth Redirect (Open in Browser)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/google?redirect=/dashboard",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "google"],
+              "query": [{ "key": "redirect", "value": "/dashboard" }]
+            }
+          }
+        },
+        {
+          "name": "Refresh Access Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json?.data?.accessToken) pm.collectionVariables.set('accessToken', json.data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/refresh-token",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "refresh-token"]
+            }
+          }
+        },
+        {
+          "name": "Forgot Password (Send Redis OTP)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{demoEmail}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/forgot-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "forgot-password"]
+            }
+          }
+        },
+        {
+          "name": "Reset Password (Single-Use Token)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{demoEmail}}\",\n  \"resetToken\": \"{{resetToken}}\",\n  \"newPassword\": \"NewStrong@123\",\n  \"confirmPassword\": \"NewStrong@123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/reset-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "reset-password"]
+            }
+          }
+        },
+        {
+          "name": "Change Password (Authenticated)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"oldPassword\": \"Demo1234!\",\n  \"newPassword\": \"NewStrong@123\",\n  \"confirmPassword\": \"NewStrong@123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/change-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "change-password"]
+            }
+          }
+        },
+        {
+          "name": "Set Password (Google Users)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"NewStrong@123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/set-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "set-password"]
+            }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "logout"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. OTP (Redis TTL)",
+      "item": [
+        {
+          "name": "Verify Signup OTP",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newuser@example.com\",\n  \"otp\": \"123456\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/otp/verify-signup-otp",
+              "host": ["{{baseUrl}}"],
+              "path": ["otp", "verify-signup-otp"]
+            }
+          }
+        },
+        {
+          "name": "Resend Signup OTP",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newuser@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/otp/resend-otp",
+              "host": ["{{baseUrl}}"],
+              "path": ["otp", "resend-otp"]
+            }
+          }
+        },
+        {
+          "name": "Resend Forgot Password OTP",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{demoEmail}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/otp/forget-resend-otp",
+              "host": ["{{baseUrl}}"],
+              "path": ["otp", "forget-resend-otp"]
+            }
+          }
+        },
+        {
+          "name": "Verify Reset Password OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json?.data?.resetToken) pm.collectionVariables.set('resetToken', json.data.resetToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{demoEmail}}\",\n  \"otp\": \"123456\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/otp/verify-reset-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["otp", "verify-reset-password"]
+            }
+          }
+        },
+        {
+          "name": "Resend Restore Account OTP",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"deleteduser@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/otp/resend-restore-otp",
+              "host": ["{{baseUrl}}"],
+              "path": ["otp", "resend-restore-otp"]
+            }
+          }
+        },
+        {
+          "name": "Verify Restore Account OTP",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"deleteduser@example.com\",\n  \"otp\": \"123456\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/otp/verify-restore-otp",
+              "host": ["{{baseUrl}}"],
+              "path": ["otp", "verify-restore-otp"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Users & Donors",
+      "item": [
+        {
+          "name": "Register User (JSON)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json?.data?.user?._id) pm.collectionVariables.set('userId', json.data.user._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Tasnim Rahman\",\n  \"email\": \"newuser@example.com\",\n  \"password\": \"Demo1234!\",\n  \"phone\": \"01711000999\",\n  \"isDonor\": true,\n  \"isAvailable\": true,\n  \"bloodGroup\": \"O+\",\n  \"areaName\": \"Dhanmondi\",\n  \"lat\": 23.7461,\n  \"lng\": 90.3742,\n  \"preferredRadiusKm\": 10,\n  \"showNeighborhoodOnly\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/user/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["user", "register"]
+            }
+          }
+        },
+        {
+          "name": "Get Nearby Donors (Public Discovery)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json?.data?.[0]?._id) pm.collectionVariables.set('donorId', json.data[0]._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/user/donors/nearby?bloodGroup=O%2B&lat=23.7525&lng=90.3845&radiusKm=10&onlyEligible=true",
+              "host": ["{{baseUrl}}"],
+              "path": ["user", "donors", "nearby"],
+              "query": [
+                { "key": "bloodGroup", "value": "O+" },
+                { "key": "lat", "value": "23.7525" },
+                { "key": "lng", "value": "90.3845" },
+                { "key": "radiusKm", "value": "10" },
+                { "key": "onlyEligible", "value": "true" },
+                { "key": "areaName", "value": "", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get My Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/user/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["user", "me"]
+            }
+          }
+        },
+        {
+          "name": "Update My Profile & Donor Settings (JSON)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isDonor\": true,\n  \"isAvailable\": true,\n  \"bloodGroup\": \"O+\",\n  \"areaName\": \"Panthapath\",\n  \"preferredRadiusKm\": 15,\n  \"showNeighborhoodOnly\": true,\n  \"emailAlertsEnabled\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/user/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["user", "me"]
+            }
+          }
+        },
+        {
+          "name": "Update My Profile With Cloudinary Avatar (Form-Data)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "data",
+                  "value": "{\"name\":\"Rafi Hasan\",\"isAvailable\":true}",
+                  "type": "text"
+                },
+                {
+                  "key": "picture",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/user/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["user", "me"]
+            }
+          }
+        },
+        {
+          "name": "Get All Users (Admin Only)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/user?page=1&limit=10&sort=-createdAt",
+              "host": ["{{baseUrl}}"],
+              "path": ["user"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "sort", "value": "-createdAt" },
+                { "key": "searchTerm", "value": "", "disabled": true },
+                { "key": "bloodGroup", "value": "O+", "disabled": true },
+                { "key": "isDonor", "value": "true", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Single User (Admin Only)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/user/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["user", "{{userId}}"]
+            }
+          }
+        },
+        {
+          "name": "Admin Update User (Admin Only)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"USER\",\n  \"isActive\": \"ACTIVE\",\n  \"isVerified\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/user/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["user", "{{userId}}"]
+            }
+          }
+        },
+        {
+          "name": "Soft Delete User (Admin Only)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/user/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["user", "{{userId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Blood Requests",
+      "item": [
+        {
+          "name": "Create Blood Request (Auto-Match Donors)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json?.data?.request?._id) pm.collectionVariables.set('requestId', json.data.request._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bloodGroup\": \"O+\",\n  \"bagsNeeded\": 2,\n  \"urgency\": \"CRITICAL\",\n  \"hospitalName\": \"Square Hospital\",\n  \"areaName\": \"Panthapath\",\n  \"lat\": 23.753,\n  \"lng\": 90.3848,\n  \"radiusKm\": 10,\n  \"contactPhone\": \"01711000999\",\n  \"note\": \"Dengue patient, ward 5\",\n  \"aiAssisted\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/blood-request",
+              "host": ["{{baseUrl}}"],
+              "path": ["blood-request"]
+            }
+          }
+        },
+        {
+          "name": "Get All Blood Requests",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json?.data?.[0]?._id) pm.collectionVariables.set('requestId', json.data[0]._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/blood-request?page=1&limit=10&sort=-createdAt",
+              "host": ["{{baseUrl}}"],
+              "path": ["blood-request"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "sort", "value": "-createdAt" },
+                { "key": "bloodGroup", "value": "O+", "disabled": true },
+                { "key": "status", "value": "OPEN", "disabled": true },
+                { "key": "searchTerm", "value": "", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get My Blood Requests",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/blood-request/my-requests",
+              "host": ["{{baseUrl}}"],
+              "path": ["blood-request", "my-requests"]
+            }
+          }
+        },
+        {
+          "name": "Get Single Blood Request",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/blood-request/{{requestId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["blood-request", "{{requestId}}"]
+            }
+          }
+        },
+        {
+          "name": "Update Blood Request Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"FULFILLED\",\n  \"note\": \"Blood arranged, thank you!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/blood-request/{{requestId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["blood-request", "{{requestId}}"]
+            }
+          }
+        },
+        {
+          "name": "Review / Flag Blood Request (Admin Only)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reviewStatus\": \"APPROVED\",\n  \"flagReason\": \"\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/blood-request/{{requestId}}/review",
+              "host": ["{{baseUrl}}"],
+              "path": ["blood-request", "{{requestId}}", "review"]
+            }
+          }
+        },
+        {
+          "name": "Soft Delete Blood Request",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/blood-request/{{requestId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["blood-request", "{{requestId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Notifications & Donor Match",
+      "item": [
+        {
+          "name": "Direct Contact Specific Donor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json?.data?._id) pm.collectionVariables.set('notificationId', json.data._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{requestId}}\",\n  \"donorId\": \"{{donorId}}\",\n  \"type\": \"DIRECT_CONTACT\",\n  \"message\": \"Hi, we need O+ blood urgently at Square Hospital. Can you help?\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/notification",
+              "host": ["{{baseUrl}}"],
+              "path": ["notification"]
+            }
+          }
+        },
+        {
+          "name": "Get My Incoming Requests (Donor View)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json?.data?.[0]?._id) pm.collectionVariables.set('notificationId', json.data[0]._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/notification/incoming",
+              "host": ["{{baseUrl}}"],
+              "path": ["notification", "incoming"]
+            }
+          }
+        },
+        {
+          "name": "Donor Respond (ACCEPTED / DECLINED)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"donorResponse\": \"ACCEPTED\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/notification/{{notificationId}}/respond",
+              "host": ["{{baseUrl}}"],
+              "path": ["notification", "{{notificationId}}", "respond"]
+            }
+          }
+        },
+        {
+          "name": "Get All Notifications (Admin Only)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/notification?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["notification"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Single Notification",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/notification/{{notificationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["notification", "{{notificationId}}"]
+            }
+          }
+        },
+        {
+          "name": "Update Notification (Mark Read)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isRead\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/notification/{{notificationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["notification", "{{notificationId}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete Notification",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/notification/{{notificationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["notification", "{{notificationId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. AI Assist (Gemini)",
+      "item": [
+        {
+          "name": "Parse Free-Text Blood Request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json?.data?.logId) pm.collectionVariables.set('aiLogId', json.data.logId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rawText\": \"Need 2 bags of O+ urgently at Square Hospital, Panthapath today evening. Contact: 01711-000114\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/ai/parse-request",
+              "host": ["{{baseUrl}}"],
+              "path": ["ai", "parse-request"]
+            }
+          }
+        },
+        {
+          "name": "Get AI Parse Logs",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/ai/logs?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["ai", "logs"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Single AI Log",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/ai/logs/{{aiLogId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["ai", "logs", "{{aiLogId}}"]
+            }
+          }
+        },
+        {
+          "name": "Confirm AI Parse Log",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"confirmedByUser\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/ai/logs/{{aiLogId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["ai", "logs", "{{aiLogId}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete AI Parse Log",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/ai/logs/{{aiLogId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["ai", "logs", "{{aiLogId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "07. Admin Dashboard (RBAC)",
+      "item": [
+        {
+          "name": "Get Admin KPI Stats",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/admin/stats",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "stats"]
+            }
+          }
+        },
+        {
+          "name": "Get Flagged Requests (Needs Review)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/admin/flagged-requests",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "flagged-requests"]
+            }
+          }
+        },
+        {
+          "name": "Create Moderation Note",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json?.data?._id) pm.collectionVariables.set('noteId', json.data._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetType\": \"BLOOD_REQUEST\",\n  \"targetId\": \"{{requestId}}\",\n  \"note\": \"Verified hospital ward details with caller.\",\n  \"actionTaken\": \"APPROVED\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/notes",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "notes"]
+            }
+          }
+        },
+        {
+          "name": "Get All Moderation Notes",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/admin/notes?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "notes"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Single Moderation Note",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/admin/notes/{{noteId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "notes", "{{noteId}}"]
+            }
+          }
+        },
+        {
+          "name": "Update Moderation Note",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Updated review note after hospital confirmation.\",\n  \"actionTaken\": \"APPROVED\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/notes/{{noteId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "notes", "{{noteId}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete Moderation Note",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/admin/notes/{{noteId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "notes", "{{noteId}}"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
