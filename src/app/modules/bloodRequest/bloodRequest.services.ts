@@ -38,6 +38,11 @@ const detectSuspiciousReason = (note?: string, rawText?: string): string | undef
   return matched ? `Flagged for manual review (matched: "${matched}")` : undefined;
 };
 
+const maskPhonesInText = (text?: string): string | undefined => {
+  if (!text) return text;
+  return text.replace(/(?:\+?88)?01[3-9]\d{2}-?\d{6}/g, "[hidden until accepted]");
+};
+
 const createBloodRequest = async (
   seekerId: string,
   payload: Record<string, any>,
@@ -182,6 +187,8 @@ const getAllBloodRequests = async (
     return {
       ...reqDoc,
       contactPhone: undefined,
+      note: maskPhonesInText(reqDoc.note),
+      rawText: maskPhonesInText(reqDoc.rawText),
       phoneHidden: true,
     };
   });
@@ -259,6 +266,12 @@ const getSingleBloodRequest = async (
     .populate("donorId", "name bloodGroup areaName phone")
     .lean();
 
+  const myLog = viewer
+    ? notifications.find(
+        (n: any) => String(n.donorId?._id || n.donorId) === String(viewer.userId)
+      )
+    : undefined;
+
   const acceptedDonors = notifications
     .filter((n) => n.donorResponse === DonorResponse.ACCEPTED)
     .map((n: any) => ({
@@ -269,12 +282,23 @@ const getSingleBloodRequest = async (
       phone: isOwner || isAdmin ? n.donorId?.phone : undefined,
     }));
 
+  const canViewPhone = isAdmin || isOwner || hasAccepted;
+
   return {
     ...reqDoc,
-    contactPhone: isAdmin || isOwner || hasAccepted ? reqDoc.contactPhone : undefined,
-    phoneHidden: !(isAdmin || isOwner || hasAccepted),
+    contactPhone: canViewPhone ? reqDoc.contactPhone : undefined,
+    note: canViewPhone ? reqDoc.note : maskPhonesInText(reqDoc.note),
+    rawText: canViewPhone ? reqDoc.rawText : maskPhonesInText(reqDoc.rawText),
+    phoneHidden: !canViewPhone,
     notifiedCount: notifications.length,
     acceptedDonors,
+    myNotification: myLog
+      ? {
+          _id: myLog._id,
+          donorResponse: myLog.donorResponse,
+          phoneUnlocked: myLog.phoneUnlocked,
+        }
+      : null,
   };
 };
 

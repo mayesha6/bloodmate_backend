@@ -95,7 +95,7 @@ const loadEnvVariables = (): EnvConfig => {
     },
     GEMINI: {
       API_KEY: process.env.GEMINI_API_KEY || "",
-      MODEL: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+      MODEL: process.env.GEMINI_MODEL || "gemini-3.8-flash",
     },
     REDIS: {
       HOST: process.env.REDIS_HOST || "",

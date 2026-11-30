@@ -66,6 +66,13 @@ export const fallbackParseBloodRequest = (
     knownAreas.find((area) => new RegExp(`\\b${area}\\b`, "i").test(normalized)) ||
     (hospitalName?.toLowerCase().includes("square") ? "Panthapath, Dhaka" : "Dhaka");
 
+  const cleanedNote = normalized
+    .replace(
+      /(?:[.,]?\s*(?:contact|phone|call|mobile)\s*:?\s*)?(?:\+?88)?01[3-9]\d{2}-?\d{6}/gi,
+      ""
+    )
+    .trim();
+
   return {
     bloodGroup,
     bagsNeeded,
@@ -73,7 +80,7 @@ export const fallbackParseBloodRequest = (
     hospitalName,
     areaName,
     contactPhone,
-    note: normalized,
+    note: cleanedNote || normalized,
   };
 };
 
@@ -88,7 +95,7 @@ const callGeminiExtractor = async (
   }
 
   try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${envVars.GEMINI.MODEL}:generateContent?key=${envVars.GEMINI.API_KEY}`;
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${envVars.GEMINI.MODEL}:generateContent`;
     const prompt = `Extract structured emergency blood request fields from this message (English or Bangla).
 Return ONLY valid JSON with these exact keys:
 {
@@ -104,7 +111,10 @@ Message: """${rawText}"""`;
 
     const response = await fetch(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": envVars.GEMINI.API_KEY,
+      },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: { responseMimeType: "application/json", temperature: 0.1 },
