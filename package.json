@@ -4,10 +4,10 @@
   "description": "BloodMate Backend API - Blood Donor Discovery & Emergency Request Platform",
   "main": "dist/server.js",
   "scripts": {
-    "start": "node ./dist/server.js",
-    "dev": "ts-node-dev --respawn --transpile-only ./src/server.ts",
+    "start": "node init && node ./dist/server.js",
+    "dev": "node init && ts-node-dev --respawn --transpile-only ./src/server.ts",
     "seed": "ts-node ./src/app/scripts/seed.ts",
-    "build": "tsc && node -e \"require('fs').cpSync('src/app/utils/templates', 'dist/app/utils/templates', { recursive: true, force: true })\"",
+    "build": "node init && tsc && node -e \"require('fs').cpSync('src/app/utils/templates', 'dist/app/utils/templates', { recursive: true, force: true })\"",
     "lint": "eslint ./src --ext .ts",
     "test": "jest --runInBand"
   },
