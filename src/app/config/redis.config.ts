@@ -58,7 +58,8 @@ export const redisSetEx = async (
 
 export const redisGet = async (key: string): Promise<string | null> => {
   if (redisClient?.isOpen) {
-    return redisClient.get(key);
+    const val = await redisClient.get(key);
+    return val !== null ? String(val) : null;
   }
   const entry = memoryKeyStore.get(key);
   if (!entry) return null;
@@ -84,7 +85,7 @@ export const redisGetDel = async (key: string): Promise<string | null> => {
     }
     const val = await redisClient.get(key);
     if (val !== null) await redisClient.del(key);
-    return val;
+    return val !== null ? String(val) : null;
   }
   const val = await redisGet(key);
   if (val !== null) memoryKeyStore.delete(key);
